@@ -1,97 +1,487 @@
 <!DOCTYPE html>
 <html lang="kn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0284c7">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Kayakanatha Co-Op">
-  <title>Kayakanatha Trust - Co-Op Bank Andolana</title>
-  <link rel="manifest" href="manifest.json">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: linear-gradient(135deg, #4f46e5, #0284c7, #0f766e);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    #app-loader {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      text-align: center;
-      padding: 20px;
-      background: linear-gradient(135deg, #4f46e5, #0284c7, #0f766e);
-      transition: opacity 0.35s ease;
-    }
-    #app-loader.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .spinner {
-      width: 44px;
-      height: 44px;
-      border: 4px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin-bottom: 16px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #app-loader h1 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
-    #app-loader p { font-size: 13px; opacity: 0.9; }
-    #app-frame {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #ffffff;
-      display: block;
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahakara ERP v6.0 — Kayakanatha Trust</title>
+  <link rel="stylesheet" href="styles.css?v=1" />
 </head>
 <body>
-  <div id="app-loader">
-    <div class="spinner"></div>
-    <h1>ಕಾಯಕನಾಥ ಟ್ರಸ್ಟ್</h1>
-    <p>Co-Op Bank Andolana ಲೋಡ್ ಆಗುತ್ತಿದೆ...</p>
+
+  <!-- GLOBAL TOAST -->
+  <div id="kt-toast" class="toast hidden"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. SMART LOGIN SCREEN (Staff Login + Platform Owner Login)            -->
+  <!-- ===================================================================== -->
+  <div id="screen-login" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="brand-logo">S6</div>
+        <div>
+          <h1>Sahakara ERP v6.0</h1>
+          <p class="muted">Karnataka Souharda Standard • Zero-Cash Outgoing</p>
+        </div>
+      </div>
+
+      <div class="seg-tabs">
+        <button type="button" class="seg-btn active" data-login-mode="staff">Staff Login</button>
+        <button type="button" class="seg-btn" data-login-mode="owner">Platform Owner</button>
+      </div>
+
+      <!-- STAFF LOGIN -->
+      <div id="login-staff-pane">
+        <div id="st-step-1">
+          <label>Society App ID</label>
+          <input type="text" id="lg-app-id" value="10001" placeholder="e.g. 10001" />
+          <label>Mobile Number or Email</label>
+          <input type="text" id="lg-contact" placeholder="10-digit mobile or email" />
+          <button type="button" id="btn-st-check" class="btn btn-primary w-100">Next →</button>
+        </div>
+
+        <div id="st-step-2" class="hidden">
+          <div class="info-pill" id="lg-staff-preview"></div>
+          <div id="lg-pin-box">
+            <label>Fast PIN (4–6 digits)</label>
+            <input type="password" id="lg-pin" maxlength="6" inputmode="numeric" placeholder="••••" />
+            <button type="button" id="btn-st-pin-login" class="btn btn-primary w-100">Login with PIN</button>
+            <button type="button" id="btn-st-send-otp" class="btn btn-outline w-100 mt-8">Reset / Login with Email OTP</button>
+          </div>
+          <div id="lg-otp-box" class="hidden">
+            <label>Enter 6-Digit Email OTP</label>
+            <input type="text" id="lg-otp" maxlength="6" inputmode="numeric" placeholder="6-digit OTP" />
+            <label>Set New Fast PIN (4–6 digits)</label>
+            <input type="password" id="lg-new-pin" maxlength="6" inputmode="numeric" placeholder="••••" />
+            <button type="button" id="btn-st-verify-otp" class="btn btn-success w-100">Verify OTP &amp; Login</button>
+          </div>
+          <button type="button" id="btn-st-back" class="btn btn-link w-100 mt-8">← Change Account</button>
+        </div>
+      </div>
+
+      <!-- PLATFORM OWNER LOGIN (KT_ADMIN_MASTER) -->
+      <div id="login-owner-pane" class="hidden">
+        <p class="hint">App Management Console (Create new Society Spreadsheets &amp; manage licenses).</p>
+        <label>Owner Email or Mobile</label>
+        <input type="text" id="own-id" placeholder="admin@example.com" />
+        <label>Owner PIN</label>
+        <input type="password" id="own-pin" maxlength="8" inputmode="numeric" placeholder="Default: 1234" />
+        <button type="button" id="btn-own-login" class="btn btn-primary w-100">Open Master Console</button>
+      </div>
+    </div>
   </div>
 
-  <iframe
-    id="app-frame"
-    title="Kayakanatha Trust Co-Op Bank"
-    allow="camera; microphone; clipboard-read; clipboard-write"
-    allowfullscreen>
-  </iframe>
+  <!-- ===================================================================== -->
+  <!-- 2. PLATFORM OWNER CONSOLE (Tier 1: KT_ADMIN_MASTER)                   -->
+  <!-- ===================================================================== -->
+  <div id="screen-owner" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="badge-chip">MASTER</span>
+        <strong>KT_ADMIN_MASTER v6.0</strong>
+      </div>
+      <div class="topbar-right">
+        <span id="own-user-label" class="muted-light"></span>
+        <button type="button" id="btn-own-logout" class="btn btn-sm btn-danger">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="card">
+        <div class="card-head">
+          <h2>+ Create New Society Spreadsheet (1-Click)</h2>
+        </div>
+        <form id="form-create-soc" class="grid-3">
+          <div><label>Society Name *</label><input id="cs-name" required placeholder="Anubandha Souharda Co-Op" /></div>
+          <div><label>Reg. No</label><input id="cs-reg" placeholder="SOC/2026/..." /></div>
+          <div><label>District</label><input id="cs-dist" placeholder="Vijayanagara" /></div>
+          <div><label>Taluk</label><input id="cs-taluk" placeholder="Hagaribommanahalli" /></div>
+          <div><label>First Super Admin Name *</label><input id="cs-admin-name" required placeholder="Full Name" /></div>
+          <div><label>Admin Mobile *</label><input id="cs-admin-mobile" required placeholder="10-digit mobile" /></div>
+          <div><label>Admin Email *</label><input id="cs-admin-email" type="email" required placeholder="email@gmail.com" /></div>
+          <div><label>Initial Admin PIN *</label><input id="cs-admin-pin" value="1234" required /></div>
+          <div class="flex-end">
+            <button type="submit" id="btn-create-soc" class="btn btn-success w-100">Create Spreadsheet</button>
+          </div>
+        </form>
+        <div id="cs-result" class="mt-12"></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head">
+          <h2>Registered Societies (App_Registry)</h2>
+          <button type="button" id="btn-refresh-socs" class="btn btn-sm btn-outline">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>App ID</th><th>Society Name</th><th>District / Taluk</th>
+                <th>Plan / Expiry</th><th>Status</th><th>Spreadsheet</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-societies"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. SOCIETY ERP APP (Tier 2: E-Sahakara Style Shell)                   -->
+  <!-- ===================================================================== -->
+  <div id="screen-app" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="btn-menu-toggle" class="icon-btn">☰</button>
+        <div>
+          <strong id="hdr-society">Sahakara ERP</strong>
+          <div id="hdr-user" class="sub-light"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" id="btn-privacy-eye" class="btn btn-sm btn-ghost" title="Hide/Show Amounts">👁️</button>
+        <button type="button" id="btn-refresh-all" class="btn btn-sm btn-ghost" title="Refresh">🔄</button>
+        <button type="button" id="btn-app-logout" class="btn btn-sm btn-danger">Out</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="sidebar" class="sidebar">
+        <button type="button" class="nav-btn active" data-tab="home">🏠 Dashboard</button>
+        <button type="button" class="nav-btn" data-tab="members">👥 Members &amp; KYC</button>
+        <button type="button" class="nav-btn" data-tab="income">💰 Income &amp; Accounts</button>
+        <button type="button" class="nav-btn" data-tab="cashier" data-hide-agent="1">🏦 Taluk Cashier</button>
+        <button type="button" class="nav-btn" data-tab="loans">📄 Loans</button>
+        <button type="button" class="nav-btn" data-tab="outgoing" data-hide-agent="1">🧾 Cheque Outgoing</button>
+        <button type="button" class="nav-btn" data-tab="reports" data-hide-agent="1">📊 Reports</button>
+        <button type="button" class="nav-btn" data-tab="settings">⚙️ Settings</button>
+      </nav>
+
+      <main class="content">
+
+        <!-- TAB: DASHBOARD (E-SAHAKARA STYLE) -->
+        <section id="tab-home" class="tab-pane active">
+          <div class="dash-grid">
+            <div>
+              <h3 class="sec-title">Active Accounts Overview</h3>
+              <div id="dash-counters" class="kpi-grid"></div>
+
+              <h3 class="sec-title mt-16">Pending Approvals (Maker-Checker)</h3>
+              <div id="dash-approvals" class="kpi-grid kpi-grid-sm"></div>
+
+              <div class="card mt-16">
+                <div class="card-head"><h3>Recent Receipts</h3></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Receipt</th><th>Date</th><th>Type</th><th>Member</th><th>Mode</th><th>Amount</th><th>Status</th></tr></thead>
+                    <tbody id="tbl-recent-rcp"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <aside class="dash-side">
+              <div class="card">
+                <h3 class="sec-title">Cash Summary</h3>
+                <div id="dash-cash-summary" class="side-list"></div>
+              </div>
+              <div class="card mt-12">
+                <h3 class="sec-title">Matured &amp; Due Alerts (30d)</h3>
+                <div id="dash-alerts" class="side-list"></div>
+              </div>
+              <div class="card mt-12">
+                <h3 class="sec-title">My Collection Limit</h3>
+                <div id="dash-limit" class="side-list"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- TAB: MEMBERS & E-SAHAKARA KYC + MAKER-CHECKER -->
+        <section id="tab-members" class="tab-pane">
+          <div class="sub-tabs">
+            <button type="button" class="sub-btn active" data-mem-tab="list">Members List</button>
+            <button type="button" class="sub-btn" data-mem-tab="add">+ Add Customer (KYC)</button>
+            <button type="button" class="sub-btn" data-mem-tab="approve" data-hide-agent="1">Customer Approve</button>
+          </div>
+
+          <div id="mem-pane-list" class="card">
+            <div class="card-head">
+              <h3>Members Directory</h3>
+              <input id="mem-search" placeholder="Search ID / Name / Mobile / Aadhaar..." style="max-width:260px;" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Name (EN / ಕನ್ನಡ)</th><th>Citizen</th><th>Mobile</th><th>Village</th><th>Bank / IFSC</th><th>Status</th></tr></thead>
+                <tbody id="tbl-members"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="mem-pane-add" class="card hidden">
+            <h3>Customer Registration (E-Sahakara KYC)</h3>
+            <p class="hint">Agents' entries go directly to <b>PENDING</b> until approved by Authorized Members.</p>
+            <form id="form-member">
+              <h4 class="form-sec">1. Personal &amp; Regional Language Details</h4>
+              <div class="grid-4">
+                <div><label>First Name *</label><input id="m-fname" required /></div>
+                <div><label>Last Name</label><input id="m-lname" /></div>
+                <div><label>Full Name (ಕನ್ನಡ)</label><input id="m-name-kn" placeholder="ಕನ್ನಡ ಹೆಸರು" /></div>
+                <div><label>Gender *</label><select id="m-gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+                <div><label>DOB (DD/MM/YYYY)</label><input id="m-dob" placeholder="15/05/1962" /></div>
+                <div><label>Citizen Badge (Auto)</label><div id="m-citizen-badge" class="badge-chip mt-6">YOUNG_CITIZEN</div></div>
+                <div><label>Mobile *</label><input id="m-mobile" required maxlength="10" inputmode="numeric" /></div>
+                <div><label>Email</label><input id="m-email" type="email" /></div>
+                <div><label>Aadhaar (12 digits)</label><input id="m-aadhaar" maxlength="12" inputmode="numeric" /></div>
+                <div><label>PAN</label><input id="m-pan" maxlength="10" /></div>
+                <div><label>Village</label><input id="m-village" /></div>
+                <div><label>Taluk</label><input id="m-taluk" /></div>
+              </div>
+              <div class="grid-2 mt-8">
+                <div><label>Residence Address</label><input id="m-addr-res" /></div>
+                <div>
+                  <label>Permanent Address <label class="inline-chk"><input type="checkbox" id="m-same-addr" /> Same as Residence</label></label>
+                  <input id="m-addr-perm" />
+                </div>
+              </div>
+
+              <h4 class="form-sec mt-16">2. Bank Details (For Cheque / Transfer Payouts)</h4>
+              <div class="grid-4">
+                <div><label>Bank Name</label><input id="m-bank-name" /></div>
+                <div><label>Branch</label><input id="m-bank-branch" /></div>
+                <div><label>Account No</label><input id="m-bank-acc" /></div>
+                <div><label>IFSC Code</label><input id="m-bank-ifsc" /></div>
+              </div>
+
+              <h4 class="form-sec mt-16">3. Nominee Details</h4>
+              <div class="grid-4">
+                <div><label>Nominee Name</label><input id="m-nom-name" /></div>
+                <div><label>Relation</label><input id="m-nom-rel" placeholder="Wife / Son / Father" /></div>
+                <div><label>Age</label><input id="m-nom-age" type="number" /></div>
+                <div><label>Mobile</label><input id="m-nom-mob" maxlength="10" /></div>
+              </div>
+
+              <div class="mt-16">
+                <button type="submit" class="btn btn-success">Submit Member KYC</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="mem-pane-approve" class="card hidden">
+            <h3>Customer Approval (Maker-Checker)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Member ID</th><th>Name</th><th>Mobile / Village</th><th>Bank / IFSC</th><th>Nominee</th><th>Created By</th><th>Action</th></tr></thead>
+                <tbody id="tbl-mem-pending"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: INCOME & DEPOSIT ACCOUNTS (Collect Anyone incl. Village Agents!) -->
+        <section id="tab-income" class="tab-pane">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Collect Income (Pigmy / SB / RD / FD / Share / EMI)</h3>
+              <p class="hint">Village Pigmi Agents can collect all types. Cash goes via Taluk Cashier → Bank.</p>
+              <form id="form-collect">
+                <label>Product Type</label>
+                <select id="inc-type">
+                  <option value="PIGMY">PIGMY</option>
+                  <option value="SB">SB (Savings)</option>
+                  <option value="RD">RD (Recurring Deposit)</option>
+                  <option value="FD">FD (Fixed Deposit)</option>
+                  <option value="SHARE">SHARE Capital</option>
+                  <option value="LOAN_EMI">LOAN EMI</option>
+                </select>
+                <label>Member ID *</label>
+                <input id="inc-mem" required placeholder="e.g. MEM00001" />
+                <label>Account No (Optional)</label>
+                <input id="inc-acc" placeholder="e.g. PGM00001" />
+                <label>Amount (₹) *</label>
+                <input id="inc-amt" type="number" step="0.01" required />
+                <label>Payment Mode</label>
+                <select id="inc-mode">
+                  <option value="CASH">CASH (via Taluk Cashier)</option>
+                  <option value="UPI">UPI (Direct Bank)</option>
+                  <option value="BANK_TRANSFER">BANK TRANSFER</option>
+                </select>
+                <label>UTR / Ref (for UPI/Transfer)</label>
+                <input id="inc-utr" placeholder="Optional" />
+                <button type="submit" class="btn btn-success w-100 mt-12">Submit Collection</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Open Account Request (SB / RD / FD / Share / Pigmy)</h3>
+              <form id="form-open-acc">
+                <label>Account Type</label>
+                <select id="oa-type">
+                  <option value="PIGMY">PIGMY</option>
+                  <option value="SB">SB</option>
+                  <option value="RD">RD</option>
+                  <option value="FD">FD (Auto Senior Bonus!)</option>
+                  <option value="SHARE">SHARE</option>
+                </select>
+                <label>Member ID (Must be ACTIVE) *</label>
+                <input id="oa-mem" required placeholder="MEM00001" />
+                <label>Amount / Principal / Daily Target (₹)</label>
+                <input id="oa-amt" type="number" step="0.01" value="1000" />
+                <label>Tenure (Months, for RD/FD)</label>
+                <input id="oa-tenure" type="number" value="12" />
+                <label>Interest Rate (%)</label>
+                <input id="oa-rate" type="number" step="0.1" value="7.5" />
+                <button type="submit" class="btn btn-primary w-100 mt-12">Create Account Request</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SINGLE TALUK CASHIER -> BANK -->
+        <section id="tab-cashier" class="tab-pane">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Taluk Cashier Summary</h3>
+              <div id="csh-summary" class="side-list"></div>
+              <h4 class="form-sec mt-16">Submit Cash Handover (Agent → Cashier)</h4>
+              <form id="form-handover">
+                <label>Amount (₹)</label>
+                <input id="hnd-amt" type="number" step="0.01" required />
+                <label>Remarks</label>
+                <input id="hnd-rem" />
+                <button type="submit" class="btn btn-primary w-100 mt-8">Submit Handover</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Record Bank Deposit (Cashier → Designated Bank)</h3>
+              <form id="form-bank-dep">
+                <label>Designated Bank</label>
+                <select id="dep-bank"></select>
+                <label>Amount (₹)</label>
+                <input id="dep-amt" type="number" step="0.01" required />
+                <label>Challan / Ref No</label>
+                <input id="dep-ref" />
+                <button type="submit" class="btn btn-success w-100 mt-8">Deposit to Bank</button>
+              </form>
+              <h4 class="form-sec mt-16">Pending Agent Handovers</h4>
+              <div id="csh-pending-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: LOANS -->
+        <section id="tab-loans" class="tab-pane">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Apply New Loan</h3>
+              <form id="form-loan">
+                <label>Member ID (ACTIVE) *</label>
+                <input id="ln-mem" required placeholder="MEM00001" />
+                <label>Loan Type</label>
+                <select id="ln-type">
+                  <option>Personal Loan</option>
+                  <option>Small Business Loan</option>
+                  <option>Agriculture Loan</option>
+                  <option>FD Against Loan</option>
+                  <option>Pigmy Against Loan</option>
+                </select>
+                <div class="grid-3">
+                  <div><label>Amount (₹)</label><input id="ln-amt" type="number" required /></div>
+                  <div><label>Months</label><input id="ln-tenure" type="number" value="12" required /></div>
+                  <div><label>Rate (%)</label><input id="ln-rate" type="number" step="0.1" value="14" required /></div>
+                </div>
+                <label>Purpose</label>
+                <input id="ln-purpose" />
+                <button type="submit" class="btn btn-primary w-100 mt-12">Submit Loan Application</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Loan Applications Status</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>App No</th><th>Member</th><th>Amount</th><th>EMI</th><th>Stage</th><th>Action</th></tr></thead>
+                  <tbody id="tbl-loan-apps"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: STRICT ZERO-CASH CHEQUE OUTGOING -->
+        <section id="tab-outgoing" class="tab-pane">
+          <div class="alert-danger-bar">
+            <strong>🚫 ZERO-CASH OUTGOING POLICY:</strong> All outgoing payments strictly via <b>CHEQUE / BANK TRANSFER</b> with dual approval (<b>Manager + President / Taluku Manager</b>).
+          </div>
+          <div class="card mt-12">
+            <h3>Request Outgoing Cheque / Bank Transfer</h3>
+            <form id="form-cheque-req" class="grid-4">
+              <div>
+                <label>Outgoing Type</label>
+                <select id="oq-type">
+                  <option value="SB_WITHDRAWAL">SB_WITHDRAWAL</option>
+                  <option value="FD_MATURITY">FD_MATURITY</option>
+                  <option value="FD_INTEREST_PAYOUT">FD_INTEREST_PAYOUT</option>
+                  <option value="RD_MATURITY">RD_MATURITY</option>
+                  <option value="PIGMY_MATURITY">PIGMY_MATURITY</option>
+                  <option value="BRANCH_EXPENSE">BRANCH_EXPENSE</option>
+                  <option value="COMMISSION_PAYOUT">COMMISSION_PAYOUT</option>
+                </select>
+              </div>
+              <div><label>Payee Name *</label><input id="oq-payee" required /></div>
+              <div><label>Amount (₹) *</label><input id="oq-amt" type="number" step="0.01" required /></div>
+              <div>
+                <label>Mode (No Cash!)</label>
+                <select id="oq-mode"><option value="CHEQUE">CHEQUE</option><option value="BANK_TRANSFER">BANK_TRANSFER</option></select>
+              </div>
+              <div><label>Ref Account No</label><input id="oq-ref" /></div>
+              <div><label>Remarks</label><input id="oq-rem" /></div>
+              <div class="flex-end"><button type="submit" class="btn btn-primary w-100">Queue Request</button></div>
+            </form>
+          </div>
+          <div class="card mt-12">
+            <h3>Cheque Outgoing Queue (Dual Approval)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Type</th><th>Payee</th><th>Amount</th><th>Mode</th><th>Mgr</th><th>Pres.</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="tbl-cheques"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: REPORTS -->
+        <section id="tab-reports" class="tab-pane">
+          <div class="card">
+            <div class="card-head">
+              <h3>Financial Summary Report</h3>
+              <button type="button" id="btn-load-report" class="btn btn-sm btn-primary">Generate Report</button>
+            </div>
+            <div id="rep-body" class="mt-12 muted">Click "Generate Report" to load live approved income &amp; cheque outgoing totals.</div>
+          </div>
+        </section>
+
+        <!-- TAB: SETTINGS (Commission % for Admins) -->
+        <section id="tab-settings" class="tab-pane">
+          <div class="card" id="card-commission">
+            <h3>Agent Commission % Settings (Admin Only)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Product</th><th>Village Agent %</th><th>Panchayath Agent %</th><th>Min Amount (₹)</th></tr></thead>
+                <tbody id="tbl-comm"></tbody>
+              </table>
+            </div>
+            <button type="button" id="btn-save-comm" class="btn btn-success mt-12">Save Commission %</button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
 
   <script>
-    (function() {
-      var BASE_URL = 'https://script.google.com/macros/s/AKfycbxZDNLCZnxFBjQ4SqVRUsz79sM5xCyzBnl-Yart1O1vyuPoS6ClSC4HWidHvnNNA9BFPA/exec';
-      var params = window.location.search || '';
-      var frame = document.getElementById('app-frame');
-      var loader = document.getElementById('app-loader');
-
-      frame.addEventListener('load', function() {
-        loader.classList.add('hidden');
-        setTimeout(function() { loader.style.display = 'none'; }, 400);
-      });
-
-      // Fallback hide loader after 8s in case browser delays iframe load event
-      setTimeout(function() {
-        loader.classList.add('hidden');
-      }, 8000);
-
-      frame.src = BASE_URL + params;
-    })();
+    // Your live Sahakara ERP v6.0 Apps Script Web App URL
+    window.KT_V6_API_URL = 'https://script.google.com/macros/s/AKfycbziLaqRfxSU7xrhUPN3xrN7IzONtDZmm69W5WgLeCDZQc_B4MTDupBe2fZVhatZD8UY1A/exec';
   </script>
+  <script src="app.js?v=1"></script>
 </body>
 </html>
