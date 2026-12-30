@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KT_ADMIN_MASTER v6.0 — Platform Owner Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='50%25' y='56%25' font-size='28' font-family='Arial' font-weight='bold' fill='%23ea580c' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+
+  <div id="kt-toast" class="toast hidden"></div>
+
+  <!-- 1. PRIVATE OWNER LOGIN -->
+  <div id="own-login-screen" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="brand-logo" style="background:linear-gradient(135deg,#0f172a,#334155);">M</div>
+        <div>
+          <h1>KT_ADMIN_MASTER</h1>
+          <p class="muted">Private Platform Owner Console • v6.0</p>
+        </div>
+      </div>
+
+      <p class="hint">App Management ONLY — Create Society Spreadsheets, manage licenses &amp; status.</p>
+      <label>Owner Email or Mobile</label>
+      <input type="text" id="own-id" placeholder="admin@example.com" />
+      <label>Owner PIN</label>
+      <input type="password" id="own-pin" maxlength="8" inputmode="numeric" placeholder="••••" />
+      <button type="button" id="btn-own-login" class="btn btn-primary w-100 mt-12">Open Master Console</button>
+    </div>
+  </div>
+
+  <!-- 2. OWNER DASHBOARD -->
+  <div id="own-dash-screen" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="badge-chip" style="background:#ea580c;color:#fff;">MASTER</span>
+        <strong>KT_ADMIN_MASTER v6.0</strong>
+      </div>
+      <div class="topbar-right">
+        <span id="own-user-label" class="muted-light"></span>
+        <button type="button" id="btn-own-logout" class="btn btn-sm btn-danger">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="card">
+        <div class="card-head">
+          <h2>+ Create New Society Spreadsheet (1-Click)</h2>
+        </div>
+        <form id="form-create-soc" class="grid-3">
+          <div><label>Society Name *</label><input id="cs-name" required placeholder="Anubandha Souharda Co-Op" /></div>
+          <div><label>Reg. No</label><input id="cs-reg" placeholder="SOC/2026/..." /></div>
+          <div><label>District</label><input id="cs-dist" placeholder="Vijayanagara" /></div>
+          <div><label>Taluk</label><input id="cs-taluk" placeholder="Hagaribommanahalli" /></div>
+          <div><label>First Super Admin Name *</label><input id="cs-admin-name" required placeholder="Full Name" /></div>
+          <div><label>Admin Mobile *</label><input id="cs-admin-mobile" required maxlength="10" inputmode="numeric" /></div>
+          <div><label>Admin Email *</label><input id="cs-admin-email" type="email" required placeholder="email@gmail.com" /></div>
+          <div><label>Initial Admin PIN *</label><input id="cs-admin-pin" value="1234" required /></div>
+          <div class="flex-end">
+            <button type="submit" id="btn-create-soc" class="btn btn-success w-100">Create Spreadsheet</button>
+          </div>
+        </form>
+        <div id="cs-result" class="mt-12"></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head">
+          <h2>Registered Societies (App_Registry)</h2>
+          <button type="button" id="btn-refresh-socs" class="btn btn-sm btn-outline">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>App ID</th><th>Society Name</th><th>District / Taluk</th>
+                <th>Plan / Expiry</th><th>Status</th><th>Spreadsheet</th><th>Control</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-societies"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const API_URL = 'https://script.google.com/macros/s/AKfycbziLaqRfxSU7xrhUPN3xrN7IzONtDZmm69W5WgLeCDZQc_B4MTDupBe2fZVhatZD8UY1A/exec';
+      const TOKEN_KEY = 'kt_v6_owner_token';
+      let token = localStorage.getItem(TOKEN_KEY) || '';
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) => String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+      function toast(msg, type) {
+        const el = $('kt-toast');
+        el.textContent = msg;
+        el.className = 'toast ' + (type === 'ok' ? 'ok' : (type === 'err' ? 'err' : ''));
+        el.classList.remove('hidden');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      async function api(action, ...args) {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, args })
+        });
+        const data = await res.json();
+        if (data && data.authError) {
+          token = '';
+          localStorage.removeItem(TOKEN_KEY);
+          $('own-dash-screen').classList.add('hidden');
+          $('own-login-screen').classList.remove('hidden');
+        }
+        return data;
+      }
+
+      function enterDash(user) {
+        $('own-login-screen').classList.add('hidden');
+        $('own-dash-screen').classList.remove('hidden');
+        $('own-user-label').textContent = (user ? user.fullName : 'Owner') + ' (' + (user ? user.role : '') + ')';
+        loadSocieties();
+      }
+
+      async function loadSocieties() {
+        const res = await api('listRegisteredSocieties', token);
+        if (!res.ok) return toast(res.error || 'Failed to load', 'err');
+        const tb = $('tbl-societies');
+        tb.innerHTML = (res.societies || []).map(s => {
+          const isAct = s.status === 'ACTIVE';
+          const nextSt = isAct ? 'SUSPENDED' : 'ACTIVE';
+          return `
+            <tr>
+              <td><b>${esc(s.appId)}</b></td>
+              <td>${esc(s.societyName)}</td>
+              <td>${esc(s.district)} / ${esc(s.taluk)}</td>
+              <td>${esc(s.planName)} • ${esc(s.expiryDate)}</td>
+              <td><span class="badge-chip ${isAct ? 'badge-ok' : 'badge-bad'}">${esc(s.status)}</span></td>
+              <td><a href="${esc(s.spreadsheetUrl)}" target="_blank">Open ↗</a></td>
+              <td>
+                <button class="btn btn-sm ${isAct ? 'btn-danger' : 'btn-success'}"
+                  data-toggle-id="${esc(s.appId)}" data-next-st="${nextSt}">
+                  ${isAct ? 'Suspend' : 'Activate'}
+                </button>
+              </td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="7" class="muted">No societies yet.</td></tr>';
+
+        tb.querySelectorAll('[data-toggle-id]').forEach(b => b.addEventListener('click', async () => {
+          const r = await api('updateSocietyStatus', token, b.getAttribute('data-toggle-id'), b.getAttribute('data-next-st'));
+          if (!r.ok) return toast(r.error, 'err');
+          toast('Status updated to ' + r.status, 'ok');
+          loadSocieties();
+        }));
+      }
+
+      $('btn-own-login').addEventListener('click', async () => {
+        const id = $('own-id').value.trim();
+        const pin = $('own-pin').value.trim();
+        if (!id || !pin) return toast('Enter Email/Mobile and PIN', 'err');
+        const res = await api('ownerLogin', id, pin);
+        if (!res.ok) return toast(res.error || 'Login failed', 'err');
+        token = res.sessionToken;
+        localStorage.setItem(TOKEN_KEY, token);
+        enterDash(res.user);
+      });
+
+      $('btn-own-logout').addEventListener('click', async () => {
+        await api('ownerLogout', token);
+        token = '';
+        localStorage.removeItem(TOKEN_KEY);
+        $('own-dash-screen').classList.add('hidden');
+        $('own-login-screen').classList.remove('hidden');
+      });
+
+      $('btn-refresh-socs').addEventListener('click', loadSocieties);
+
+      $('form-create-soc').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('btn-create-soc');
+        btn.disabled = true; btn.textContent = 'Creating...';
+        const res = await api('createNewSocietyApp', token, {
+          societyName: $('cs-name').value.trim(),
+          regNo: $('cs-reg').value.trim(),
+          district: $('cs-dist').value.trim(),
+          taluk: $('cs-taluk').value.trim(),
+          adminName: $('cs-admin-name').value.trim(),
+          adminMobile: $('cs-admin-mobile').value.trim(),
+          adminEmail: $('cs-admin-email').value.trim(),
+          adminPin: $('cs-admin-pin').value.trim()
+        });
+        btn.disabled = false; btn.textContent = 'Create Spreadsheet';
+        if (!res.ok) return toast(res.error || 'Failed', 'err');
+        $('cs-result').innerHTML =
+          `<div class="info-pill">✅ Created <b>${esc(res.societyName)}</b> (App ID: <b>${esc(res.appId)}</b>) with ${res.sheetCount} sheets! ` +
+          `<a href="${esc(res.spreadsheetUrl)}" target="_blank">Open Spreadsheet ↗</a></div>`;
+        e.target.reset();
+        $('cs-admin-pin').value = '1234';
+        loadSocieties();
+      });
+
+      // Auto-resume active owner session
+      if (token) {
+        api('verifySession', token).then(r => {
+          if (r && r.ok && r.user && r.user.scope === 'GLOBAL_OWNER') enterDash(r.user);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
