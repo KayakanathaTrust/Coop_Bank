@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Member Passbook — Kayakanatha Trust</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+
+  <div id="kt-toast" class="toast hidden"></div>
+
+  <!-- 1. CUSTOMER READ-ONLY LOGIN -->
+  <div id="cust-login-screen" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <img src="logo.jpg" alt="Kayakanatha Trust" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #0f766e;flex-shrink:0;" onerror="this.style.display='none'" />
+        <div>
+          <h1 style="font-size:18px;">Member Passbook</h1>
+          <p class="muted">ಕಾಯಕವೇ ಕೈಲಾಸ - ಸೇವೆ ಮತ್ತು ಅಭಿವೃದ್ಧಿ</p>
+        </div>
+      </div>
+
+      <p class="hint">Read-Only Digital Passbook — ನಿಮ್ಮ ಖಾತೆ ಬ್ಯಾಲೆನ್ಸ್ ಮತ್ತು ರಶೀದಿಗಳನ್ನು ನೋಡಲು ಮಾತ್ರ.</p>
+      <label>Society App ID</label>
+      <input type="text" id="cl-app-id" value="10001" placeholder="e.g. 10001" />
+      <label>Registered Mobile Number or Member ID</label>
+      <input type="text" id="cl-id" placeholder="10-digit mobile or MEM00001" />
+      <label>Date of Birth (DD/MM/YYYY)</label>
+      <input type="text" id="cl-dob" placeholder="e.g. 15/05/1985" />
+      <button type="button" id="btn-cust-login" class="btn btn-primary w-100 mt-12">View My Passbook →</button>
+    </div>
+  </div>
+
+  <!-- 2. CUSTOMER PASSBOOK PORTAL -->
+  <div id="cust-dash-screen" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="logo.jpg" alt="Logo" style="width:34px;height:34px;border-radius:50%;object-fit:cover;background:#fff;" onerror="this.style.display='none'" />
+        <div>
+          <strong id="ch-society">Member Passbook</strong>
+          <div id="ch-member" class="sub-light"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" id="btn-cust-print" class="btn btn-sm btn-ghost" title="Print Passbook">🖨️</button>
+        <button type="button" id="btn-cust-logout" class="btn btn-sm btn-danger">Out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="grid-2">
+        <div class="kpi-card teal">
+          <div class="kpi-val" id="pb-total-dep">₹0</div>
+          <div class="kpi-lbl">Total Deposits &amp; Shares (ಒಟ್ಟು ಜಮೆ)</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="kpi-val" id="pb-total-loan">₹0</div>
+          <div class="kpi-lbl">Loan Outstanding (ಸಾಲ ಬಾಕಿ)</div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h3>My Deposit &amp; Share Accounts</h3>
+        <div id="pb-accounts" class="side-list mt-8"></div>
+      </div>
+
+      <div class="card mt-16">
+        <h3>My Active Loans</h3>
+        <div id="pb-loans" class="side-list mt-8"></div>
+      </div>
+
+      <div class="card mt-16">
+        <h3>Recent Receipts (Last 25)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Receipt</th><th>Date</th><th>Type</th><th>Mode</th><th>Amount</th><th>Status</th></tr>
+            </thead>
+            <tbody id="pb-receipts"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const API_URL = 'https://script.google.com/macros/s/AKfycbziLaqRfxSU7xrhUPN3xrN7IzONtDZmm69W5WgLeCDZQc_B4MTDupBe2fZVhatZD8UY1A/exec';
+      const TOKEN_KEY = 'kt_v6_cust_token';
+      let token = localStorage.getItem(TOKEN_KEY) || '';
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) => String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const inr = (v) => '₹' + (parseFloat(v) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+      function toast(msg, type) {
+        const el = $('kt-toast');
+        el.textContent = msg;
+        el.className = 'toast ' + (type === 'ok' ? 'ok' : (type === 'err' ? 'err' : ''));
+        el.classList.remove('hidden');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      async function api(action, ...args) {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, args })
+        });
+        const data = await res.json();
+        if (data && data.authError) {
+          token = '';
+          localStorage.removeItem(TOKEN_KEY);
+          $('cust-dash-screen').classList.add('hidden');
+          $('cust-login-screen').classList.remove('hidden');
+        }
+        return data;
+      }
+
+      async function loadPassbook() {
+        const res = await api('getCustomerPassbook', token);
+        if (!res.ok) return toast(res.error || 'Could not load passbook', 'err');
+        const m = res.member || {};
+        $('cust-login-screen').classList.add('hidden');
+        $('cust-dash-screen').classList.remove('hidden');
+        $('ch-society').textContent = m.societyName || 'Member Passbook';
+        $('ch-member').textContent = (m.fullNameEn || '') + ' (' + (m.memberId || '') + ')';
+
+        $('pb-total-dep').textContent = inr(res.summary.totalDeposits);
+        $('pb-total-loan').textContent = inr(res.summary.totalLoanDue);
+
+        const accHtml = [];
+        (res.pigmyAccounts || []).forEach(a => accHtml.push(`<div class="side-row"><span><b>PIGMY</b> ${esc(a.accountNo)}</span><b>${inr(a.balance)}</b></div>`));
+        (res.sbAccounts || []).forEach(a => accHtml.push(`<div class="side-row"><span><b>SB</b> ${esc(a.accountNo)}</span><b>${inr(a.balance)}</b></div>`));
+        (res.rdAccounts || []).forEach(a => accHtml.push(`<div class="side-row"><span><b>RD</b> ${esc(a.accountNo)} • Mat: ${esc(a.maturityDate || '-')}</span><b>${inr(a.balance)}</b></div>`));
+        (res.fdAccounts || []).forEach(a => accHtml.push(`<div class="side-row"><span><b>FD</b> ${esc(a.accountNo)} • ${a.totalRate}% • Mat: ${esc(a.maturityDate || '-')}</span><b>${inr(a.principal)}</b></div>`));
+        (res.shareAccounts || []).forEach(a => accHtml.push(`<div class="side-row"><span><b>SHARE</b> ${esc(a.accountNo)} (${a.numShares} shares)</span><b>${inr(a.totalAmount)}</b></div>`));
+        $('pb-accounts').innerHTML = accHtml.join('') || '<div class="muted">No active deposit/share accounts yet.</div>';
+
+        $('pb-loans').innerHTML = (res.loans || []).map(l =>
+          `<div class="side-row"><span><b>${esc(l.loanType)}</b> (${esc(l.loanId)}) • EMI ${inr(l.emiAmount)}</span><b>Due: ${inr(l.outstandingBalance)}</b></div>`
+        ).join('') || '<div class="muted">No active loans.</div>';
+
+        $('pb-receipts').innerHTML = (res.receipts || []).map(r => `
+          <tr>
+            <td><b>${esc(r.receiptNo)}</b></td>
+            <td>${esc(r.date)}</td>
+            <td>${esc(r.productType)}</td>
+            <td>${esc(r.mode)}</td>
+            <td><b>${inr(r.amount)}</b></td>
+            <td><span class="badge-chip ${r.status === 'APPROVED' ? 'badge-ok' : 'badge-warn'}">${esc(r.status)}</span></td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" class="muted">No receipts yet.</td></tr>';
+      }
+
+      $('btn-cust-login').addEventListener('click', async () => {
+        const appId = $('cl-app-id').value.trim();
+        const id = $('cl-id').value.trim();
+        const dob = $('cl-dob').value.trim();
+        if (!appId || !id || !dob) return toast('Fill App ID, Mobile/ID, and DOB', 'err');
+        const res = await api('customerLogin', appId, id, dob);
+        if (!res.ok) return toast(res.error || 'Login failed', 'err');
+        token = res.sessionToken;
+        localStorage.setItem(TOKEN_KEY, token);
+        loadPassbook();
+      });
+
+      $('btn-cust-logout').addEventListener('click', () => {
+        token = '';
+        localStorage.removeItem(TOKEN_KEY);
+        $('cust-dash-screen').classList.add('hidden');
+        $('cust-login-screen').classList.remove('hidden');
+      });
+
+      $('btn-cust-print').addEventListener('click', () => window.print());
+
+      if (token) loadPassbook();
+    })();
+  </script>
+</body>
+</html>
