@@ -17,26 +17,21 @@
   <div id="screen-login" class="login-wrap">
     <div class="login-card">
       <div class="brand-row">
-        <div class="brand-logo">S6</div>
+        <img src="logo.jpg" alt="Kayakanatha Trust" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #0f766e;flex-shrink:0;" onerror="this.style.display='none'" />
         <div>
           <h1>Sahakara ERP v6.0</h1>
-          <p class="muted">Karnataka Souharda Standard • Zero-Cash Outgoing</p>
+          <p class="muted">ಕಾಯಕವೇ ಕೈಲಾಸ • Staff Login Only</p>
         </div>
       </div>
 
-      <div class="seg-tabs">
-        <button type="button" class="seg-btn active" data-login-mode="staff">Staff Login</button>
-        <button type="button" class="seg-btn" data-login-mode="owner">Platform Owner</button>
-      </div>
-
-      <!-- STAFF LOGIN -->
+      <!-- STAFF LOGIN ONLY -->
       <div id="login-staff-pane">
         <div id="st-step-1">
           <label>Society App ID</label>
           <input type="text" id="lg-app-id" value="10001" placeholder="e.g. 10001" />
           <label>Mobile Number or Email</label>
           <input type="text" id="lg-contact" placeholder="10-digit mobile or email" />
-          <button type="button" id="btn-st-check" class="btn btn-primary w-100">Next →</button>
+          <button type="button" id="btn-st-check" class="btn btn-primary w-100 mt-12">Next →</button>
         </div>
 
         <div id="st-step-2" class="hidden">
@@ -57,19 +52,9 @@
           <button type="button" id="btn-st-back" class="btn btn-link w-100 mt-8">← Change Account</button>
         </div>
       </div>
-
-      <!-- PLATFORM OWNER LOGIN (KT_ADMIN_MASTER) -->
-      <div id="login-owner-pane" class="hidden">
-        <p class="hint">App Management Console (Create new Society Spreadsheets &amp; manage licenses).</p>
-        <label>Owner Email or Mobile</label>
-        <input type="text" id="own-id" placeholder="admin@example.com" />
-        <label>Owner PIN</label>
-        <input type="password" id="own-pin" maxlength="8" inputmode="numeric" placeholder="Default: 1234" />
-        <button type="button" id="btn-own-login" class="btn btn-primary w-100">Open Master Console</button>
-      </div>
     </div>
-  </div>
 
+     
   <!-- ===================================================================== -->
   <!-- 2. PLATFORM OWNER CONSOLE (Tier 1: KT_ADMIN_MASTER)                   -->
   <!-- ===================================================================== -->
